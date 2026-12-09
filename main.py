@@ -1,4 +1,5 @@
 """종스크롤 슈팅 게임. 실행: python main.py"""
+import random
 import sys
 
 import pygame
@@ -6,9 +7,10 @@ import pygame
 from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
-    WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
+    POWERUP_DROP_CHANCE, POWERUP_DURATION_MS,
+    WHITE, YELLOW, RED, CYAN, HUD_SHADE, GAME_OVER_SHADE,
 )
-from entities import Background, Player, Enemy
+from entities import Background, Player, Enemy, PowerUp
 
 SPAWN_ENEMY = pygame.USEREVENT + 1  # "적을 하나 만들 때가 됐다"는 타이머 이벤트
 
@@ -65,11 +67,17 @@ class Game:
         self.all_sprites = pygame.sprite.Group()  # 화면에 그릴 모든 스프라이트
         self.bullets = pygame.sprite.Group()
         self.enemies = pygame.sprite.Group()
+        self.powerups = pygame.sprite.Group()
         self.player = Player()
         self.all_sprites.add(self.player)
         self.score = 0
         self.lives = START_LIVES
+        self.double_shot_until = 0
         self.game_over = False
+
+    def is_double_shot_active(self):
+        """현재 더블 샷 버프가 유지 중인지 반환한다."""
+        return pygame.time.get_ticks() < self.double_shot_until
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -92,6 +100,11 @@ class Game:
 
     def fire(self):
         """플레이어가 쏜 총알을 받아 bullets 와 all_sprites 두 그룹에 등록한다."""
+        if self.is_double_shot_active():
+            for bullet in self.player.shoot_double():
+                self.bullets.add(bullet)
+                self.all_sprites.add(bullet)
+            return
         bullet = self.player.shoot()
         self.bullets.add(bullet)
         self.all_sprites.add(bullet)
@@ -117,8 +130,10 @@ class Game:
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
+        self.powerups.update()
 
         self.handle_bullet_hits()
+        self.handle_powerup_pickups()
 
         self.handle_life_loss()
         self.check_game_over()
@@ -127,6 +142,21 @@ class Game:
         """총알과 부딪힌 적과 총알을 둘 다 없애고, 맞힌 적 하나당 SCORE_PER_ENEMY 점을 더한다."""
         hits = pygame.sprite.groupcollide(self.enemies, self.bullets, True, True)
         self.score += len(hits) * SCORE_PER_ENEMY
+        for destroyed_enemy in hits:
+            if random.random() < POWERUP_DROP_CHANCE:
+                self.spawn_powerup(destroyed_enemy.rect.center)
+
+    def spawn_powerup(self, center_pos):
+        """지정된 위치에 더블 샷 파워업 아이템을 생성한다."""
+        item = PowerUp(center_pos)
+        self.powerups.add(item)
+        self.all_sprites.add(item)
+
+    def handle_powerup_pickups(self):
+        """플레이어와 닿은 파워업 아이템을 제거하고 더블 샷 지속 시간을 갱신한다."""
+        picked = pygame.sprite.spritecollide(self.player, self.powerups, True)
+        if picked:
+            self.double_shot_until = pygame.time.get_ticks() + POWERUP_DURATION_MS
 
     def handle_life_loss(self):
         """생명을 잃는 경우(플레이어에 닿음, 화면 아래로 지나감)를 처리하고 생명을 0 이상으로 맞춘다."""
@@ -186,6 +216,9 @@ class Game:
         """화면 맨 위의 점수(왼쪽)와 생명(오른쪽) 표시를 그린다."""
         self.screen.blit(self.hud_shade, (0, 0))  # 점수·생명 글자 뒤 어두운 띠
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft=(10, 10))
+        if self.is_double_shot_active():
+            remain_sec = (self.double_shot_until - pygame.time.get_ticks()) / 1000
+            self.draw_text(f"2X SHOT: {remain_sec:.1f}s", self.font, CYAN, midtop=(WIDTH // 2, 10))
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
 
     def draw_title(self):

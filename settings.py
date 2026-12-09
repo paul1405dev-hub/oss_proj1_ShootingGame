@@ -49,3 +49,10 @@ YELLOW = (255, 220, 0)
 RED = (230, 50, 50)
 HUD_SHADE = (0, 0, 0, 140)
 GAME_OVER_SHADE = (0, 0, 0, 170)
+
+# 파워업 아이템
+POWERUP_DROP_CHANCE = 0.25   # 적 처치 시 아이템이 떨어질 확률 (25%)
+POWERUP_SPEED = 3            # 아이템 낙하 속도
+POWERUP_DURATION_MS = 5000   # 더블 샷 지속 시간 (5초)
+DOUBLE_SHOT_OFFSET = 14      # 2발 발사 시 좌우 간격(픽셀)
+CYAN = (0, 220, 255)
