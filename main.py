@@ -69,7 +69,12 @@ class Game:
         self.all_sprites.add(self.player)
         self.score = 0
         self.lives = START_LIVES
+        self.paused = False  # [추가] 일시정지 상태 여부
         self.game_over = False
+
+    def toggle_pause(self):  # [추가]
+        """일시정지 상태를 전환한다."""
+        self.paused = not self.paused
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -78,14 +83,16 @@ class Game:
                 self.running = False
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
-            elif event.type == SPAWN_ENEMY and not self.game_over:
+            elif event.type == SPAWN_ENEMY and not self.game_over and not self.paused:
                 enemy = Enemy()
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
-                elif event.key == pygame.K_SPACE and not self.game_over:
+                elif event.key == pygame.K_p and not self.game_over:
+                    self.toggle_pause()
+                elif event.key == pygame.K_SPACE and not self.game_over and not self.paused:
                     self.fire()
                 elif event.key == pygame.K_r and self.game_over:
                     self.reset()
@@ -107,8 +114,8 @@ class Game:
 
     # ---------------- 갱신 ----------------
     def update(self):
-        if self.game_over:
-            return  # 게임 오버면 화면(배경 포함)을 멈춤.
+        if self.game_over or self.paused:
+            return  # 게임 오버 또는 일시정지면 화면(배경 포함)을 멈춤.
 
         self.background.update()
         if self.on_title:
@@ -175,11 +182,13 @@ class Game:
             pygame.display.flip()
             return
         self.all_sprites.draw(self.screen)
-        if self.game_over:
-            self.screen.blit(self.dark_shade, (0, 0))  # 게임 오버 글자가 잘 보이게
+        if self.game_over or self.paused:
+            self.screen.blit(self.dark_shade, (0, 0))
         self.draw_hud()
         if self.game_over:
             self.draw_game_over()
+        elif self.paused:
+            self.draw_pause()
         pygame.display.flip()
 
     def draw_hud(self):
@@ -194,11 +203,17 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
-        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "P : Pause", "R : Restart", "ESC : Quit")
         for i, line in enumerate(controls):
-            self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
+            self.draw_text(line, self.font, WHITE, center=(cx, 355 + i * 32))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
             self.draw_text("Press SPACE to start", self.font, YELLOW, center=(cx, 540))
+
+    def draw_pause(self):  # [추가]
+        """일시정지 오버레이 화면."""
+        cx = WIDTH // 2
+        self.draw_text("PAUSED", self.big_font, YELLOW, center=(cx, HEIGHT // 2 - 20))
+        self.draw_text("Press P to resume", self.font, WHITE, center=(cx, HEIGHT // 2 + 40))
 
     def draw_game_over(self):
         """게임 오버 화면. self.game_over 가 True 일 때 draw() 가 부른다."""
