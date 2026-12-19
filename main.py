@@ -7,6 +7,7 @@ import pygame
 from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
+    SPEED_UP_MS, SPEED_UP_AMOUNT,
     POWERUP_DROP_CHANCE, POWERUP_DURATION_MS,
     WHITE, YELLOW, RED, CYAN, HUD_SHADE, GAME_OVER_SHADE,
 )
@@ -72,6 +73,8 @@ class Game:
         self.all_sprites.add(self.player)
         self.score = 0
         self.lives = START_LIVES
+        self.speed_timer = 0
+        self.speed_bonus = 0
         self.paused = False  # [추가] 일시정지 상태 여부
         self.double_shot_until = 0
         self.game_over = False
@@ -96,7 +99,7 @@ class Game:
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
             elif event.type == SPAWN_ENEMY and self.is_playing():
-                enemy = Enemy()
+                enemy = Enemy(self.speed_bonus)
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
@@ -130,13 +133,21 @@ class Game:
                 self.running = False
 
     # ---------------- 갱신 ----------------
-    def update(self):
+    def update(self, dt=0):
         if self.game_over or self.paused:
             return  # 게임 오버 또는 일시정지면 화면(배경 포함)을 멈춤.
 
         self.background.update()
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
+
+        self.speed_timer += dt
+        while self.speed_timer >= SPEED_UP_MS:
+            self.speed_timer -= SPEED_UP_MS
+            self.speed_bonus += SPEED_UP_AMOUNT
+            self.player.speed += SPEED_UP_AMOUNT
+            for enemy in self.enemies:
+                enemy.speed += SPEED_UP_AMOUNT
 
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
@@ -262,16 +273,16 @@ class Game:
             self.draw_text(line, self.font, WHITE, center=(cx, HEIGHT // 2 + 90 + i * 34))
 
     # ---------------- 게임 루프 ----------------
-    def step(self):
+    def step(self, dt=0):
         """한 프레임: 입력 → 갱신 → 그리기."""
         self.handle_events()
-        self.update()
+        self.update(dt)
         self.draw()
 
     def run(self):
         while self.running:
-            self.clock.tick(FPS)
-            self.step()
+            dt = self.clock.tick(FPS)
+            self.step(dt)
         pygame.quit()
 
 

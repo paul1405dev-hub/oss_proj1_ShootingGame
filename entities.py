@@ -73,6 +73,7 @@ class Player(pygame.sprite.Sprite):
         super().__init__()
         self.image = load_frame(*PLAYER_FRAME)
         self.rect = self.image.get_rect(midbottom=(WIDTH // 2, HEIGHT - 10))
+        self.speed = PLAYER_SPEED
 
     def update(self, keys):
         """매 프레임 한 번 불린다. keys 는 pygame.key.get_pressed() 의 결과."""
@@ -85,8 +86,8 @@ class Player(pygame.sprite.Sprite):
         return keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
 
     def _move(self, direction):
-        """방향 값(-1, 0, +1)만큼 PLAYER_SPEED 로 좌우 이동한다."""
-        self.rect.x += direction * PLAYER_SPEED
+        """방향 값(-1, 0, +1)만큼 좌우 이동한다."""
+        self.rect.x += direction * self.speed
 
     def _keep_in_screen(self):
         """화면 왼쪽·오른쪽 끝 밖으로 나갔으면 끝에 맞춰 되돌린다."""
@@ -125,12 +126,13 @@ class Bullet(pygame.sprite.Sprite):
 class Enemy(pygame.sprite.Sprite):
     """화면 위에서 나타나 아래로 내려오는 적. 세 종류 중 하나가 무작위로 나온다."""
 
-    def __init__(self):
+    def __init__(self, speed_bonus=0):
         super().__init__()
         self.image = load_frame(*random.choice(ENEMY_FRAMES))
         x = random.randint(0, WIDTH - self.image.get_width())
         self.rect = self.image.get_rect(bottomleft=(x, 0))
-        self.speed = random.randint(ENEMY_SPEED_MIN, ENEMY_SPEED_MAX)
+        self.base_speed = random.randint(ENEMY_SPEED_MIN, ENEMY_SPEED_MAX)
+        self.speed = self.base_speed + speed_bonus
 
     def update(self):
         self.rect.y += self.speed
