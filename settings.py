@@ -44,8 +44,9 @@ START_LIVES = 3
 SCORE_PER_ENEMY = 10
 SURVIVAL_SCORE_INTERVAL_MS = 1000  # 생존 점수 지급 주기 (1초)
 SURVIVAL_SCORES = (2, 3)           # 1초마다 번갈아 지급되는 생존 점수 (2점, 3점)
-MAX_FRAME_MS = 100                 # 한 프레임당 누적할 최대 경과 시간 (ms)
-
+MAX_FRAME_MS = 100  
+SPEED_UP_MS = 30000 # 속도 증가
+SPEED_UP_AMOUNT = 1
 # 색 (R, G, B) / 반투명 막 (R, G, B, 투명도)
 WHITE = (255, 255, 255)
 YELLOW = (255, 220, 0)

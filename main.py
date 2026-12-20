@@ -8,6 +8,7 @@ from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
     SURVIVAL_SCORE_INTERVAL_MS, SURVIVAL_SCORES, MAX_FRAME_MS,
+    SPEED_UP_MS, SPEED_UP_AMOUNT,
     POWERUP_DROP_CHANCE, POWERUP_DURATION_MS,
     WHITE, YELLOW, RED, CYAN, HUD_SHADE, GAME_OVER_SHADE,
 )
@@ -75,6 +76,8 @@ class Game:
         self.survival_elapsed_ms = 0
         self.survival_score_index = 0
         self.lives = START_LIVES
+        self.speed_timer = 0
+        self.speed_bonus = 0
         self.paused = False  # [추가] 일시정지 상태 여부
         self.double_shot_until = 0
         self.game_over = False
@@ -99,7 +102,7 @@ class Game:
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
             elif event.type == SPAWN_ENEMY and self.is_playing():
-                enemy = Enemy()
+                enemy = Enemy(self.speed_bonus)
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
@@ -140,6 +143,14 @@ class Game:
         self.background.update()
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
+
+        self.speed_timer += dt
+        while self.speed_timer >= SPEED_UP_MS:
+            self.speed_timer -= SPEED_UP_MS
+            self.speed_bonus += SPEED_UP_AMOUNT
+            self.player.speed += SPEED_UP_AMOUNT
+            for enemy in self.enemies:
+                enemy.speed += SPEED_UP_AMOUNT
 
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
